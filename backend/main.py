@@ -6,6 +6,7 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from llm import analyse_with_llm
+from outputs import add_outputs
 from rules import analyse_with_rules
 from schemas import AnalyseRequest, Brief
 
@@ -34,8 +35,8 @@ async def analyse(body: AnalyseRequest, response: Response):
         try:
             brief = await analyse_with_llm(body.request)
             response.headers["X-Analysis-Mode"] = "ai"
-            return brief
+            return add_outputs(brief)
         except Exception as error:  # demo must keep working if the provider fails
             log.warning("AI analysis failed, using rules: %s", type(error).__name__)
     response.headers["X-Analysis-Mode"] = "rules"
-    return analyse_with_rules(body.request)
+    return add_outputs(analyse_with_rules(body.request))

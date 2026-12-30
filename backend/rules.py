@@ -16,7 +16,10 @@ TOPICS = {
     "Budget": (r"budget|cost|price|rs\.?|inr|₹|\$",
                "What is your budget range?"),
 }
-VAGUE = r"nice|good|modern|simple|easy|fast|soon|etc|some|better|cool|user[- ]friendly|asap"
+NEGATION = r"\b(?:no|not|without|don['’]t|do not)\b"
+CATEGORIES = {"Features": "feature", "Platform": "deliverable",
+              "Timeline": "date", "Budget": "constraint"}
+VAGUE = r"nice|good|modern|simple|easy|fast|soon|etc|some|better|cool|user[- ]friendly|asap|quickly|clean|professional|urgent"
 
 
 def _sentences(text: str) -> list[str]:
@@ -31,7 +34,9 @@ def analyse_with_rules(text: str) -> Brief:
         regex = re.compile(rf"(?<!\w)(?:{pattern})(?!\w)", re.IGNORECASE)
         match = next((s for s in sentences if regex.search(s)), None)
         if match:
-            brief.confirmed.append(Item(title=topic, detail=match, quote=match))
+            negated = re.search(NEGATION, match, re.IGNORECASE)
+            (brief.unclear if negated else brief.confirmed).append(Item(
+                title=topic, detail=match, quote=match, category=CATEGORIES.get(topic, "other")))
         else:
             brief.missing.append(Item(title=topic, detail=f"{topic} is not mentioned."))
             brief.questions.append(question)
