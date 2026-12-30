@@ -41,4 +41,24 @@ def test_invented_quote_is_not_confirmed():
     brief = parse_reply('{"confirmed":[{"title":"Payments","detail":"UPI","quote":"add UPI"}],'
                         '"unclear":[],"missing":[],"questions":[]}')
     brief = verify_quotes(brief, "Build a shop website")
-    assert not brief.confirmed and brief.unclear[0].title == "Payments"
+    assert not brief.confirmed and not brief.unclear
+    assert brief.missing[0].title == "Payments" and "UPI" not in brief.missing[0].detail
+
+
+def test_quote_must_match_whole_words():
+    brief = parse_reply('{"confirmed":[{"title":"App","detail":"d","quote":"app"}],'
+                        '"unclear":[],"missing":[],"questions":[]}')
+    assert not verify_quotes(brief, "I am happy").confirmed
+
+
+def test_questions_are_ranked():
+    brief = parse_reply('{"confirmed":[],"unclear":[],"missing":[],"questions":'
+                        '[{"text":"Budget?","impact":4},{"text":"Pages?","impact":1}]}')
+    assert brief.questions == ["Pages?", "Budget?"]
+
+
+def test_negation_is_not_confirmed():
+    data = client.post("/analyse", json={"request": "I don't want payments."}).json()
+    assert not data["confirmed"]
+    assert "To be confirmed: Features" in data["checklist"]
+    assert "To be confirmed" in data["brief"]
